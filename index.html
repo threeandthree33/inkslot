@@ -1280,9 +1280,10 @@ if(NETSCR.includes(UI.scr))render();
 function shrinkImg(src,size){
 return new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,0,0,size,size);let u=c.toDataURL('image/webp',.85);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png');res(u.length<src.length?u:src)}catch(e){res(src)}};im.onerror=()=>res(src);im.src=src});
 }
+async function fitImg(src,max){for(const s of[200,170,140,112,90]){const u=await shrinkImg(src,s);if(u.length<max)return u}return shrinkImg(src,72)}
 async function packTeam(rd,list){
 const mons=[];
-for(const m of(list||D.team.map(monById))){const p={n:m.name,au:m.author||'',img:await shrinkImg(m.img,200),r:m.rank,c:m.counts,g:m.grid||'',mv:m.mv||null};if(m.photo)p.ph=1;if(isOwn(m)&&ME)p.uid=ME;mons.push(p)}
+for(const m of(list||D.team.map(monById))){const p={n:m.name,au:m.author||'',img:await fitImg(m.img,100000),r:m.rank,c:m.counts,g:m.grid||'',mv:m.mv||null};if(m.photo)p.ph=1;if(isOwn(m)&&ME)p.uid=ME;mons.push(p)}
 return JSON.stringify({name:(D.name||'ななし').slice(0,10),mons,rd:rd||0});
 }
 function unpackMon(p,i){
@@ -1673,9 +1674,9 @@ const m=monById(id);if(!m||!isOwn(m)||(D.posted&&D.posted[id]))return;
 if(!FB){netEnsure();UI.err='接続しています。少し待ってからもう一度押してください';render();return}
 const g=gid();
 try{
-await FB.D.set(R('galq/'+g),{n:cleanName(m.name,'ななし'),au:cleanName(D.name,'ななし'),uid:ME,mv:m.mv||null,img:await shrinkImg(m.img,200),r:m.rank,c:m.counts,g:m.grid||'',t:Date.now()});
+await FB.D.set(R('galq/'+g),{n:cleanName(m.name,'ななし'),au:cleanName(D.name,'ななし'),uid:ME,mv:m.mv||null,img:await fitImg(m.img,100000),r:m.rank,c:m.counts,g:m.grid||'',t:Date.now()});
 D.posted=D.posted||{};D.posted[id]=g;save();UI.info='広場に出しました。審査でOKになると公開されます';
-}catch(e){console.warn(e);UI.err='広場に出せませんでした。通信を確認してください'}
+}catch(e){console.warn(e);UI.err=/permission/i.test(String(e&&(e.code||e.message)))?'広場に出せませんでした（サーバーに断られました。少し待ってもう一度試すか、作者に知らせてください）':'広場に出せませんでした。通信を確認してください'}
 render();
 }
 async function loadGal(){
